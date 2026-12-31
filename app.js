@@ -1,3 +1,6 @@
+import { stitchFragments } from "./src/fragment-stitching.js";
+import { fetchTerrainGrid, processTerrainGrid, terrainGeoJSON } from "./src/terrain-export.js";
+
 const $ = (selector) => document.querySelector(selector);
 const sideInput = $("#side");
 const sideValue = $("#side-value");
@@ -218,57 +221,6 @@ async function fetchAllTiles(bbox, sideKm) {
   return features;
 }
 
-function coordinateKey(point) {
-  return `${point[0].toFixed(6)},${point[1].toFixed(6)}`;
-}
-
-function samePoint(a, b) {
-  return coordinateKey(a) === coordinateKey(b);
-}
-
-function dedupeFragments(fragments) {
-  const seen = new Set();
-  return fragments.filter((line) => {
-    const forward = line.map(coordinateKey).join(";");
-    const reverse = line.slice().reverse().map(coordinateKey).join(";");
-    const key = forward < reverse ? forward : reverse;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
-function stitchFragments(fragments) {
-  const lines = dedupeFragments(fragments).map((line) => line.slice());
-  for (let i = 0; i < lines.length; i++) {
-    let merged = true;
-    while (merged) {
-      merged = false;
-      for (let j = i + 1; j < lines.length; j++) {
-        const a = lines[i];
-        let b = lines[j];
-        if (samePoint(a.at(-1), b[0])) {
-          lines[i] = [...a, ...b.slice(1)];
-        } else if (samePoint(a.at(-1), b.at(-1))) {
-          b = b.slice().reverse();
-          lines[i] = [...a, ...b.slice(1)];
-        } else if (samePoint(a[0], b.at(-1))) {
-          lines[i] = [...b, ...a.slice(1)];
-        } else if (samePoint(a[0], b[0])) {
-          b = b.slice().reverse();
-          lines[i] = [...b, ...a.slice(1)];
-        } else {
-          continue;
-        }
-        lines.splice(j, 1);
-        merged = true;
-        break;
-      }
-    }
-  }
-  return lines;
-}
-
 function makeGeoJSON(parts) {
   const groups = new Map();
   for (const feature of parts) {
@@ -296,14 +248,14 @@ function makeGeoJSON(parts) {
   };
 }
 
-function downloadGeoJSON(collection) {
+function downloadGeoJSON(collection, filename) {
   const blob = new Blob([`${JSON.stringify(collection)}\n`], { type: "application/geo+json" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "roads.geojson";
+  anchor.download = filename;
   anchor.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 generateButton.addEventListener("click", async () => {
@@ -327,10 +279,17 @@ generateButton.addEventListener("click", async () => {
   progressWrap.hidden = false;
   progressBar.style.width = "0%";
   try {
-    const parts = await fetchAllTiles(bbox, sideKm);
+    const [parts, rawGrid] = await Promise.all([
+      fetchAllTiles(bbox, sideKm),
+      fetchTerrainGrid(bbox),
+    ]);
     const collection = makeGeoJSON(parts);
-    downloadGeoJSON(collection);
-    message.textContent = `${collection.features.length.toLocaleString("es")} tramos guardados en roads.geojson.`;
+    progressLabel.textContent = "Aplicando correcciones de terreno…";
+    const { grid, fixes } = processTerrainGrid(rawGrid, collection.features);
+    const terrain = terrainGeoJSON(grid, bbox, fixes);
+    downloadGeoJSON(collection, "roads.geojson");
+    downloadGeoJSON(terrain, "terrain.geojson");
+    message.textContent = `${collection.features.length.toLocaleString("es")} tramos y terreno ${grid.width} × ${grid.height} guardados en roads.geojson y terrain.geojson.`;
     message.classList.add("success");
     progressLabel.textContent = "Archivo listo";
   } catch (error) {
@@ -342,7 +301,7 @@ generateButton.addEventListener("click", async () => {
     sideInput.disabled = false;
     locateButton.disabled = false;
     generateButton.disabled = !state.center || !state.rectangle;
-    buttonLabel.textContent = "Generar roads.geojson";
+    buttonLabel.textContent = "Generar GeoJSON";
   }
 });
 
