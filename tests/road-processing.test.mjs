@@ -6,6 +6,7 @@ import {
   roadWidth,
   validateTileBBox,
 } from "../src/road-processing.js";
+import { stitchFragments } from "../src/fragment-stitching.js";
 
 test("keeps CityGLB road-class widths and clamps real widths", () => {
   assert.equal(roadWidth("motorway"), 13);
@@ -27,4 +28,25 @@ test("rejects oversized or invalid tiles", () => {
   assert.match(validateTileBBox({ minLon: 0, minLat: 0, maxLon: 1, maxLat: 1 }), /12 km/);
   assert.match(validateTileBBox({ minLon: 180, minLat: 0, maxLon: 181, maxLat: 1 }), /mundo/);
   assert.equal(validateTileBBox({ minLon: 0, minLat: 0, maxLon: 0.05, maxLat: 0.05 }), null);
+});
+
+test("stitches fragments in the same order and removes reversed duplicates", () => {
+  const fragments = [
+    [[0, 0], [1, 0]],
+    [[2, 0], [1, 0]],
+    [[2, 0], [3, 0]],
+    [[1, 0], [0, 0]],
+    [[8, 0], [9, 0]],
+  ];
+  assert.deepEqual(stitchFragments(fragments), [
+    [[0, 0], [1, 0], [2, 0], [3, 0]],
+    [[8, 0], [9, 0]],
+  ]);
+});
+
+test("keeps rounded-coordinate endpoint matching behavior", () => {
+  assert.deepEqual(stitchFragments([
+    [[0, 0], [1, 0]],
+    [[1.0000004, 0], [2, 0]],
+  ]), [[[0, 0], [1, 0], [2, 0]]]);
 });

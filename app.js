@@ -1,3 +1,5 @@
+import { stitchFragments } from "./src/fragment-stitching.js";
+
 const $ = (selector) => document.querySelector(selector);
 const sideInput = $("#side");
 const sideValue = $("#side-value");
@@ -216,57 +218,6 @@ async function fetchAllTiles(bbox, sideKm) {
   await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
   if (failure) throw failure;
   return features;
-}
-
-function coordinateKey(point) {
-  return `${point[0].toFixed(6)},${point[1].toFixed(6)}`;
-}
-
-function samePoint(a, b) {
-  return coordinateKey(a) === coordinateKey(b);
-}
-
-function dedupeFragments(fragments) {
-  const seen = new Set();
-  return fragments.filter((line) => {
-    const forward = line.map(coordinateKey).join(";");
-    const reverse = line.slice().reverse().map(coordinateKey).join(";");
-    const key = forward < reverse ? forward : reverse;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
-function stitchFragments(fragments) {
-  const lines = dedupeFragments(fragments).map((line) => line.slice());
-  for (let i = 0; i < lines.length; i++) {
-    let merged = true;
-    while (merged) {
-      merged = false;
-      for (let j = i + 1; j < lines.length; j++) {
-        const a = lines[i];
-        let b = lines[j];
-        if (samePoint(a.at(-1), b[0])) {
-          lines[i] = [...a, ...b.slice(1)];
-        } else if (samePoint(a.at(-1), b.at(-1))) {
-          b = b.slice().reverse();
-          lines[i] = [...a, ...b.slice(1)];
-        } else if (samePoint(a[0], b.at(-1))) {
-          lines[i] = [...b, ...a.slice(1)];
-        } else if (samePoint(a[0], b[0])) {
-          b = b.slice().reverse();
-          lines[i] = [...b, ...a.slice(1)];
-        } else {
-          continue;
-        }
-        lines.splice(j, 1);
-        merged = true;
-        break;
-      }
-    }
-  }
-  return lines;
 }
 
 function makeGeoJSON(parts) {
