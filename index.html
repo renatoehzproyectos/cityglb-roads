@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#10151b" />
-    <meta name="description" content="Selecciona un punto del mundo y descarga sus calles como roads.geojson." />
+    <meta name="description" content="Selecciona un punto y descarga calles y terreno elevado en GeoJSON." />
     <title>CityGLB Roads — Exportador GeoJSON</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/leaflet/leaflet.css" />
@@ -30,7 +30,7 @@
       <aside class="controls">
         <div class="eyebrow"><span class="eyebrow-line"></span> DATOS GEOGRÁFICOS</div>
         <h1>Exporta una red<br />de calles.</h1>
-        <p class="intro">Elige un punto y descarga carreteras, sendas y vías férreas en un GeoJSON listo para usar.</p>
+        <p class="intro">Elige un punto y descarga carreteras, sendas, vías férreas y una malla de terreno con elevación.</p>
 
         <div class="selection-card">
           <div class="card-label">PUNTO CENTRAL</div>
@@ -57,7 +57,7 @@
         </div>
 
         <button id="generate" class="generate-button" type="button" disabled>
-          <span id="button-label">Generar roads.geojson</span>
+          <span id="button-label">Generar GeoJSON</span>
           <span class="button-arrow" aria-hidden="true">↗</span>
         </button>
 
@@ -69,7 +69,7 @@
 
         <div class="data-note">
           <span class="note-icon" aria-hidden="true">i</span>
-          <p>Calles de Overture Maps. El archivo conserva clase, ancho, superficie, subclase y marcas de puente/túnel.</p>
+          <p>Calles de Overture Maps y elevación Terrarium. Se exportan calles y terreno corregido; no se consultan ni generan edificios.</p>
         </div>
 
         <footer class="footer">Generación por teselas · Coordenadas WGS84 · Atribución incluida</footer>

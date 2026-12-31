@@ -1,4 +1,5 @@
 import { stitchFragments } from "./src/fragment-stitching.js";
+import { fetchTerrainGrid, processTerrainGrid, terrainGeoJSON } from "./src/terrain-export.js";
 
 const $ = (selector) => document.querySelector(selector);
 const sideInput = $("#side");
@@ -247,14 +248,14 @@ function makeGeoJSON(parts) {
   };
 }
 
-function downloadGeoJSON(collection) {
+function downloadGeoJSON(collection, filename) {
   const blob = new Blob([`${JSON.stringify(collection)}\n`], { type: "application/geo+json" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "roads.geojson";
+  anchor.download = filename;
   anchor.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 generateButton.addEventListener("click", async () => {
@@ -278,10 +279,17 @@ generateButton.addEventListener("click", async () => {
   progressWrap.hidden = false;
   progressBar.style.width = "0%";
   try {
-    const parts = await fetchAllTiles(bbox, sideKm);
+    const [parts, rawGrid] = await Promise.all([
+      fetchAllTiles(bbox, sideKm),
+      fetchTerrainGrid(bbox),
+    ]);
     const collection = makeGeoJSON(parts);
-    downloadGeoJSON(collection);
-    message.textContent = `${collection.features.length.toLocaleString("es")} tramos guardados en roads.geojson.`;
+    progressLabel.textContent = "Aplicando correcciones de terreno…";
+    const { grid, fixes } = processTerrainGrid(rawGrid, collection.features);
+    const terrain = terrainGeoJSON(grid, bbox, fixes);
+    downloadGeoJSON(collection, "roads.geojson");
+    downloadGeoJSON(terrain, "terrain.geojson");
+    message.textContent = `${collection.features.length.toLocaleString("es")} tramos y terreno ${grid.width} × ${grid.height} guardados en roads.geojson y terrain.geojson.`;
     message.classList.add("success");
     progressLabel.textContent = "Archivo listo";
   } catch (error) {
@@ -293,7 +301,7 @@ generateButton.addEventListener("click", async () => {
     sideInput.disabled = false;
     locateButton.disabled = false;
     generateButton.disabled = !state.center || !state.rectangle;
-    buttonLabel.textContent = "Generar roads.geojson";
+    buttonLabel.textContent = "Generar GeoJSON";
   }
 });
 
