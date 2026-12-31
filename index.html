@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10151b" />
+    <meta name="description" content="Selecciona un punto del mundo y descarga sus calles como roads.geojson." />
+    <title>CityGLB Roads — Exportador GeoJSON</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="CityGLB Roads, inicio">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span>CityGLB <b>Roads</b></span>
+      </a>
+      <span class="top-note">Exportador de calles · GeoJSON</span>
+    </header>
+
+    <main class="layout">
+      <section class="map-panel" aria-label="Mapa para seleccionar el centro">
+        <div id="map"></div>
+        <div class="map-help"><span class="target-dot"></span> Haz clic en el mapa para elegir el centro</div>
+        <button id="locate" class="locate-button" type="button" aria-label="Usar mi ubicación" title="Usar mi ubicación">◎</button>
+        <div class="map-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></div>
+      </section>
+
+      <aside class="controls">
+        <div class="eyebrow"><span class="eyebrow-line"></span> DATOS GEOGRÁFICOS</div>
+        <h1>Exporta una red<br />de calles.</h1>
+        <p class="intro">Elige un punto y descarga carreteras, sendas y vías férreas en un GeoJSON listo para usar.</p>
+
+        <div class="selection-card">
+          <div class="card-label">PUNTO CENTRAL</div>
+          <div id="coordinates" class="coordinates">Selecciona un punto en el mapa</div>
+        </div>
+
+        <div class="size-control">
+          <div class="size-heading">
+            <label for="side">LADO DEL CUADRADO</label>
+            <output id="side-value" for="side">10 km</output>
+          </div>
+          <input id="side" type="range" min="1" max="100" step="1" value="10" />
+          <div class="range-labels"><span>1 km</span><span>100 km máx.</span></div>
+          <p class="size-explainer">Área cuadrada centrada en el punto. El valor indica el ancho total.</p>
+        </div>
+
+        <div class="area-preview">
+          <div class="area-icon" aria-hidden="true"><span></span></div>
+          <div>
+            <div class="card-label">ÁREA DE EXPORTACIÓN</div>
+            <div id="area-summary" class="area-summary">10 × 10 km</div>
+          </div>
+          <div id="tile-summary" class="tile-summary">1 consulta</div>
+        </div>
+
+        <button id="generate" class="generate-button" type="button" disabled>
+          <span id="button-label">Generar roads.geojson</span>
+          <span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+
+        <div id="progress-wrap" class="progress-wrap" hidden>
+          <div class="progress-heading"><span id="progress-label">Preparando datos…</span><span id="progress-count">0 / 0</span></div>
+          <div class="progress-track"><div id="progress-bar"></div></div>
+        </div>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+
+        <div class="data-note">
+          <span class="note-icon" aria-hidden="true">i</span>
+          <p>Calles de Overture Maps. El archivo conserva clase, ancho, superficie, subclase y marcas de puente/túnel.</p>
+        </div>
+
+        <footer class="footer">Generación por teselas · Coordenadas WGS84 · Atribución incluida</footer>
+      </aside>
+    </main>
+
+    <script src="/leaflet/leaflet.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
